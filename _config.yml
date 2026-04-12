@@ -250,9 +250,9 @@ comments:
   giscus:
     src: https://giscus.app/client.js
     data-repo: baymax104/baymax-blog # [在此输入仓库]
-    data-repo-id: R_kgDOLd0LpQ
+    data-repo-id: R_kgDOPgcTmQ
     data-category: Announcements
-    data-category-id: DIC_kwDOLd0Lpc4CeBz-
+    data-category-id: DIC_kwDOPgcTmc4CuVxn
     data-mapping: title
     data-strict: 0
     data-reactions-enabled: 1
