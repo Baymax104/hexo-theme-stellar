@@ -53,6 +53,92 @@ function getTopicTree(ctx) {
   return tree
 }
 
+function buildPopularPostCache(postEntry, sourcePage) {
+  return postEntry.popularPost_tmp_gaData || {
+    updated: sourcePage.updated ? String(sourcePage.updated._i || sourcePage.updated) : '',
+    title: postEntry.title,
+    path: sourcePage.path,
+    eyeCatchImage: sourcePage.cover || '',
+    excerpt: sourcePage.excerpt || sourcePage.description || '',
+    date: sourcePage.date || '',
+    pv: 0,
+    totalPV: 0,
+    categories: '',
+    tags: [],
+    internalLinks: [],
+    keywords: [],
+    keywordsLength: 0
+  }
+}
+
+function normalizePostTags(tags) {
+  if (!tags) {
+    return tags
+  }
+  return tags.map(tag => {
+    if (typeof tag === 'string') {
+      return { name: tag }
+    }
+    return tag
+  })
+}
+
+function injectTopicPosts(posts, sourcePages, topic, topicList) {
+  const existingPostPaths = new Set(posts.data.map(post => post.link || post.path))
+  for (const topicName of topicList) {
+    const topicObject = topic.tree[topicName]
+    if (!topicObject) {
+      continue
+    }
+    for (const relatedPage of topicObject.pages) {
+      const sourcePage = sourcePages.find(page => page._id === relatedPage.id || page.path === relatedPage.path)
+      if (!sourcePage || existingPostPaths.has(sourcePage.path)) {
+        continue
+      }
+      const postEntry = Object.assign({}, sourcePage, {
+        title: `${topicObject.title}-${sourcePage.title}`,
+        link: sourcePage.path,
+        tags: normalizePostTags(sourcePage.tags)
+      })
+      // hexo-related-popular-posts 会缓存 posts.data，并假定每个条目都有该字段
+      postEntry.popularPost_tmp_gaData = buildPopularPostCache(postEntry, sourcePage)
+      posts.data.push(postEntry)
+      existingPostPaths.add(sourcePage.path)
+    }
+  }
+  posts.data.sort((a, b) => {
+    const stickyDiff = (b.sticky || 0) - (a.sticky || 0)
+    if (stickyDiff !== 0) {
+      return stickyDiff
+    }
+    return (b.date || 0) - (a.date || 0)
+  })
+}
+
+function wrapIndexGenerator(ctx) {
+  if (ctx.__stellarTopicIndexWrapped) {
+    return
+  }
+  const indexGenerator = ctx.extend.generator.get('index')
+  if (!indexGenerator) {
+    return
+  }
+  ctx.extend.generator.register('index', function(locals) {
+    const topic = this.theme.config.topic
+    if (topic && topic.tree) {
+      const indexLocals = Object.assign({}, locals, {
+        posts: Reflect.construct(locals.posts.constructor, [locals.posts.data.slice()])
+      })
+      const sourcePages = locals.pages.filter(p => p.topic).toArray()
+      const topicList = Object.keys(topic.tree).filter(id => sourcePages.some(p => p.topic === id))
+      injectTopicPosts(indexLocals.posts, sourcePages, topic, topicList)
+      return indexGenerator.call(this, indexLocals)
+    }
+    return indexGenerator.call(this, locals)
+  })
+  ctx.__stellarTopicIndexWrapped = true
+}
+
 module.exports = ctx => {
   const topic = ctx.locals.get('data').topic || {};
   // 专栏结构树
@@ -63,7 +149,8 @@ module.exports = ctx => {
   }
 
   // 配置 topic 页面
-  const pages = ctx.locals.get('pages').filter(p => p.topic).map(p => new RelatedPage(p))
+  const sourcePages = ctx.locals.get('pages').filter(p => p.topic).toArray()
+  const pages = sourcePages.map(p => new RelatedPage(p))
   const topicList = Object.keys(topic.tree).filter(id => pages.some(p => p.topic === id))
 
   // 将 page 添加到 topic.tree
@@ -86,4 +173,5 @@ module.exports = ctx => {
   }
 
   ctx.theme.config.topic = topic
+  wrapIndexGenerator(ctx)
 }
