@@ -249,11 +249,102 @@ function injectTopicPosts(posts, topicPosts) {
   sortPosts(posts.data)
 }
 
+function indexRenderedTopicPages(locals) {
+  const pageMap = new Map()
+  const pages = locals.pages ? getArray(locals.pages) : []
+  for (const page of pages) {
+    if (!page || !page.topic) {
+      continue
+    }
+    for (const key of [page._id, page.path, page.link]) {
+      if (key) {
+        pageMap.set(key, page)
+      }
+    }
+  }
+  return pageMap
+}
+
+function getDefinedValue(primary, fallback) {
+  return primary == null ? fallback : primary
+}
+
+function hydrateTopicPost(post, renderedPage) {
+  if (!renderedPage) {
+    return post
+  }
+
+  const hydrated = Object.assign({}, post, {
+    content: getDefinedValue(renderedPage.content, post.content),
+    excerpt: getDefinedValue(renderedPage.excerpt, post.excerpt),
+    description: getDefinedValue(renderedPage.description, post.description),
+    more: getDefinedValue(renderedPage.more, post.more),
+    _content: getDefinedValue(renderedPage._content, post._content)
+  })
+
+  if (hydrated.popularPost_tmp_gaData) {
+    hydrated.popularPost_tmp_gaData = Object.assign({}, hydrated.popularPost_tmp_gaData, {
+      excerpt: hydrated.excerpt || hydrated.description || hydrated.popularPost_tmp_gaData.excerpt || ''
+    })
+  }
+  return hydrated
+}
+
+function hydrateTopicPosts(topicPosts, locals) {
+  const pageMap = indexRenderedTopicPages(locals)
+  return topicPosts.map(post => {
+    const renderedPage = pageMap.get(post._id) || pageMap.get(post.path) || pageMap.get(post.link)
+    return hydrateTopicPost(post, renderedPage)
+  })
+}
+
 function cloneTaxonomyItem(item, posts) {
   return Object.assign({}, item, {
     posts,
     length: posts.length
   })
+}
+
+function getStableCategoryId(category) {
+  return category._id || category.path
+}
+
+function normalizeCategoryPath(path) {
+  if (!path) {
+    return ''
+  }
+  return path.endsWith('/') ? path : `${path}/`
+}
+
+function getParentCategoryPath(path) {
+  const normalizedPath = normalizeCategoryPath(path)
+  const parts = normalizedPath.split('/').filter(Boolean)
+  if (parts.length <= 1) {
+    return ''
+  }
+  return `${parts.slice(0, -1).join('/')}/`
+}
+
+function hydrateCategoryHierarchy(categories) {
+  const categoryByPath = new Map()
+  const hydrated = categories.map(category => {
+    const nextCategory = Object.assign({}, category)
+    nextCategory._id = getStableCategoryId(nextCategory)
+    categoryByPath.set(normalizeCategoryPath(nextCategory.path), nextCategory)
+    return nextCategory
+  })
+
+  for (const category of hydrated) {
+    if (category.parent) {
+      continue
+    }
+    const parentPath = getParentCategoryPath(category.path)
+    const parentCategory = categoryByPath.get(parentPath)
+    if (parentCategory) {
+      category.parent = parentCategory._id
+    }
+  }
+  return hydrated
 }
 
 function buildMergedCategories(ctx, locals, topicPosts) {
@@ -277,7 +368,7 @@ function buildMergedCategories(ctx, locals, topicPosts) {
     }
   }
 
-  return makeCollection(locals.categories, Array.from(groups.values()))
+  return makeCollection(locals.categories, hydrateCategoryHierarchy(Array.from(groups.values())))
 }
 
 function buildMergedTags(ctx, locals, topicPosts) {
@@ -304,7 +395,11 @@ function buildMergedTags(ctx, locals, topicPosts) {
 }
 
 function getMergedLocals(ctx, locals) {
-  const topicPosts = ctx.theme.config.topic?.virtual_posts || []
+  const topic = ctx.theme.config.topic
+  const topicPosts = hydrateTopicPosts(topic?.virtual_posts || [], locals)
+  if (topic) {
+    topic.virtual_posts = topicPosts
+  }
   const mergedLocals = Object.assign({}, locals, {
     posts: makeCollection(locals.posts, locals.posts.data.slice())
   })
