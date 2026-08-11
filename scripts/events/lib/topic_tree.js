@@ -46,14 +46,25 @@ function getTopicTree(ctx) {
       if (!obj.tree) {
         obj.tree = []
       }
+      if (obj.sort == null) {
+        obj.sort = 0
+      }
       obj.pages = []
       list.push(obj)
     }
   }
+  list.sort((p1, p2) => p2.sort - p1.sort)
   for (let item of list) {
     tree[item.id] = item
   }
   return tree
+}
+
+function getPublishedProjectIds(tree) {
+  return Object.values(tree)
+    .filter(item => item.published === true)
+    .sort((p1, p2) => (p2.sort || 0) - (p1.sort || 0))
+    .map(item => item.id)
 }
 
 function makeCollection(reference, items) {
@@ -525,9 +536,7 @@ module.exports = ctx => {
   // 专栏结构树
   topic.tree = getTopicTree(ctx)
   // 索引页显示的专栏列表
-  if (topic.publish_list == null) {
-    topic.publish_list = ctx.locals.get('data').topics || []
-  }
+  topic.publish_list = getPublishedProjectIds(topic.tree)
 
   // 配置 topic 页面
   const sourcePages = ctx.locals.get('pages').filter(p => p.topic).toArray()

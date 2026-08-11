@@ -60,6 +60,13 @@ function getWikiObject(ctx) {
   return wiki
 }
 
+function getPublishedProjectIds(tree) {
+  return Object.values(tree)
+    .filter(item => item.published === true)
+    .sort((p1, p2) => (p2.sort || 0) - (p1.sort || 0))
+    .map(item => item.id)
+}
+
 module.exports = ctx => {
   // wiki 配置
   const wiki = getWikiObject(ctx);
@@ -68,7 +75,7 @@ module.exports = ctx => {
   const wiki_pages = pages.filter(p => p.wiki).map(p => new WikiPage(p))
   const wiki_list = Object.keys(wiki.tree).filter(id => wiki_pages.some(p => p.wiki === id))
   // 上架的项目列表
-  wiki.shelf = ctx.locals.get('data').wikis || []
+  wiki.shelf = getPublishedProjectIds(wiki.tree)
   
   // 数据整合：项目标签
   const all_tag_name = [];
