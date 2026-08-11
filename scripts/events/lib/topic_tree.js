@@ -3,10 +3,13 @@
  * 用于专栏/专题文章，一个专栏类似于 wiki 模块中的一个项目文档
  * 区别是：
  * 1. 按发布日期排序，无需手动排序
- * 
+ *
  */
 
 'use strict';
+
+const pagination = require('hexo-pagination')
+const { slugize } = require('hexo-util')
 
 class RelatedPage {
   constructor(page) {
@@ -53,6 +56,26 @@ function getTopicTree(ctx) {
   return tree
 }
 
+function makeCollection(reference, items) {
+  return Reflect.construct(reference.constructor, [items])
+}
+
+function getArray(collection) {
+  if (!collection) {
+    return []
+  }
+  if (Array.isArray(collection)) {
+    return collection
+  }
+  if (typeof collection.toArray === 'function') {
+    return collection.toArray()
+  }
+  if (collection.data) {
+    return collection.data.slice()
+  }
+  return Array.from(collection)
+}
+
 function buildPopularPostCache(postEntry, sourcePage) {
   return postEntry.popularPost_tmp_gaData || {
     updated: sourcePage.updated ? String(sourcePage.updated._i || sourcePage.updated) : '',
@@ -71,20 +94,130 @@ function buildPopularPostCache(postEntry, sourcePage) {
   }
 }
 
-function normalizePostTags(tags) {
+function getTimeValue(value) {
+  if (!value) {
+    return 0
+  }
+  if (typeof value.valueOf === 'function') {
+    return value.valueOf()
+  }
+  return Number(value) || 0
+}
+
+function sortPosts(posts) {
+  posts.sort((a, b) => {
+    const stickyDiff = (b.sticky || 0) - (a.sticky || 0)
+    if (stickyDiff !== 0) {
+      return stickyDiff
+    }
+    return getTimeValue(b.date) - getTimeValue(a.date)
+  })
+}
+
+function getCategoryPath(config, slugs) {
+  let base = config.category_dir || 'categories'
+  if (base === '/') {
+    base = ''
+  }
+  if (base && !base.endsWith('/')) {
+    base += '/'
+  }
+  return `${base}${slugs.join('/')}/`
+}
+
+function expandCategoryHierarchies(categories, config) {
+  if (!categories) {
+    return []
+  }
+  let categoryList = Array.isArray(categories) ? categories : [categories]
+  categoryList = categoryList.filter(cat => Array.isArray(cat) || (cat != null && cat !== ''))
+  const hasHierarchy = categoryList.some(Array.isArray)
+  const hierarchies = hasHierarchy ? categoryList : [categoryList]
+  const result = []
+  const seen = new Set()
+
+  for (const hierarchy of hierarchies) {
+    const parts = (Array.isArray(hierarchy) ? hierarchy : [hierarchy])
+      .filter(cat => cat != null && cat !== '')
+      .map(cat => typeof cat === 'string' ? cat : cat.name)
+      .filter(Boolean)
+    const slugs = []
+    for (const name of parts) {
+      const mappedName = (config.category_map || {})[name] || name
+      slugs.push(slugize(mappedName, { transform: config.filename_case }))
+      const path = getCategoryPath(config, slugs)
+      if (seen.has(path)) {
+        continue
+      }
+      seen.add(path)
+      result.push({
+        name,
+        slug: slugs[slugs.length - 1],
+        path
+      })
+    }
+  }
+
+  return result
+}
+
+function normalizePostCategories(categories, config) {
+  if (!categories) {
+    return categories
+  }
+  return expandCategoryHierarchies(categories, config).map(cat => ({
+    name: cat.name,
+    path: cat.path,
+    slug: cat.slug
+  }))
+}
+
+function getTagPath(config, tagName) {
+  let base = config.tag_dir || 'tags'
+  if (!base.endsWith('/')) {
+    base += '/'
+  }
+  const map = config.tag_map || {}
+  const mappedName = Object.prototype.hasOwnProperty.call(map, tagName) ? (map[tagName] || tagName) : tagName
+  return `${base}${slugize(mappedName, { transform: config.filename_case })}/`
+}
+
+function normalizePostTags(tags, config) {
   if (!tags) {
     return tags
   }
   return tags.map(tag => {
     if (typeof tag === 'string') {
-      return { name: tag }
+      return {
+        name: tag,
+        path: getTagPath(config, tag)
+      }
     }
-    return tag
+    if (tag.path) {
+      return tag
+    }
+    return Object.assign({}, tag, {
+      path: getTagPath(config, tag.name)
+    })
   })
 }
 
-function injectTopicPosts(posts, sourcePages, topic, topicList) {
-  const existingPostPaths = new Set(posts.data.map(post => post.link || post.path))
+function createTopicPost(sourcePage, topicObject, config) {
+  const postEntry = Object.assign({}, sourcePage, {
+    title: `${topicObject.title}-${sourcePage.title}`,
+    link: sourcePage.path,
+    layout: 'post',
+    categories: normalizePostCategories(sourcePage.categories, config),
+    tags: normalizePostTags(sourcePage.tags, config)
+  })
+  // hexo-related-popular-posts 会缓存 posts.data，并假定每个条目都有该字段。
+  postEntry.popularPost_tmp_gaData = buildPopularPostCache(postEntry, sourcePage)
+  return postEntry
+}
+
+function buildTopicPosts(sourcePages, topic, topicList, config) {
+  const posts = []
+  const existingPostPaths = new Set()
   for (const topicName of topicList) {
     const topicObject = topic.tree[topicName]
     if (!topicObject) {
@@ -95,24 +228,90 @@ function injectTopicPosts(posts, sourcePages, topic, topicList) {
       if (!sourcePage || existingPostPaths.has(sourcePage.path)) {
         continue
       }
-      const postEntry = Object.assign({}, sourcePage, {
-        title: `${topicObject.title}-${sourcePage.title}`,
-        link: sourcePage.path,
-        tags: normalizePostTags(sourcePage.tags)
-      })
-      // hexo-related-popular-posts 会缓存 posts.data，并假定每个条目都有该字段
-      postEntry.popularPost_tmp_gaData = buildPopularPostCache(postEntry, sourcePage)
-      posts.data.push(postEntry)
+      posts.push(createTopicPost(sourcePage, topicObject, config))
       existingPostPaths.add(sourcePage.path)
     }
   }
-  posts.data.sort((a, b) => {
-    const stickyDiff = (b.sticky || 0) - (a.sticky || 0)
-    if (stickyDiff !== 0) {
-      return stickyDiff
+  sortPosts(posts)
+  return posts
+}
+
+function injectTopicPosts(posts, topicPosts) {
+  const existingPostPaths = new Set(posts.data.map(post => post.link || post.path))
+  for (const postEntry of topicPosts) {
+    const path = postEntry.link || postEntry.path
+    if (existingPostPaths.has(path)) {
+      continue
     }
-    return (b.date || 0) - (a.date || 0)
+    posts.data.push(postEntry)
+    existingPostPaths.add(path)
+  }
+  sortPosts(posts.data)
+}
+
+function cloneTaxonomyItem(item, posts) {
+  return Object.assign({}, item, {
+    posts,
+    length: posts.length
   })
+}
+
+function buildMergedCategories(ctx, locals, topicPosts) {
+  const groups = new Map()
+  locals.categories.each(category => {
+    groups.set(category.path, cloneTaxonomyItem(category, category.posts))
+  })
+
+  for (const post of topicPosts) {
+    for (const category of post.categories || []) {
+      const current = groups.get(category.path)
+      const posts = current ? getArray(current.posts) : []
+      posts.push(post)
+      groups.set(category.path, Object.assign({}, current || category, {
+        name: category.name,
+        path: category.path,
+        slug: category.slug,
+        posts: makeCollection(locals.posts, posts),
+        length: posts.length
+      }))
+    }
+  }
+
+  return makeCollection(locals.categories, Array.from(groups.values()))
+}
+
+function buildMergedTags(ctx, locals, topicPosts) {
+  const groups = new Map()
+  locals.tags.each(tag => {
+    groups.set(tag.path, cloneTaxonomyItem(tag, tag.posts))
+  })
+
+  for (const post of topicPosts) {
+    for (const tag of post.tags || []) {
+      const current = groups.get(tag.path)
+      const posts = current ? getArray(current.posts) : []
+      posts.push(post)
+      groups.set(tag.path, Object.assign({}, current || tag, {
+        name: tag.name,
+        path: tag.path,
+        posts: makeCollection(locals.posts, posts),
+        length: posts.length
+      }))
+    }
+  }
+
+  return makeCollection(locals.tags, Array.from(groups.values()))
+}
+
+function getMergedLocals(ctx, locals) {
+  const topicPosts = ctx.theme.config.topic?.virtual_posts || []
+  const mergedLocals = Object.assign({}, locals, {
+    posts: makeCollection(locals.posts, locals.posts.data.slice())
+  })
+  injectTopicPosts(mergedLocals.posts, topicPosts)
+  mergedLocals.categories = buildMergedCategories(ctx, locals, topicPosts)
+  mergedLocals.tags = buildMergedTags(ctx, locals, topicPosts)
+  return mergedLocals
 }
 
 function wrapIndexGenerator(ctx) {
@@ -126,17 +325,104 @@ function wrapIndexGenerator(ctx) {
   ctx.extend.generator.register('index', function(locals) {
     const topic = this.theme.config.topic
     if (topic && topic.tree) {
-      const indexLocals = Object.assign({}, locals, {
-        posts: Reflect.construct(locals.posts.constructor, [locals.posts.data.slice()])
-      })
-      const sourcePages = locals.pages.filter(p => p.topic).toArray()
-      const topicList = Object.keys(topic.tree).filter(id => sourcePages.some(p => p.topic === id))
-      injectTopicPosts(indexLocals.posts, sourcePages, topic, topicList)
-      return indexGenerator.call(this, indexLocals)
+      return indexGenerator.call(this, getMergedLocals(this, locals))
     }
     return indexGenerator.call(this, locals)
   })
   ctx.__stellarTopicIndexWrapped = true
+}
+
+function wrapCategoryGenerator(ctx) {
+  if (ctx.__stellarTopicCategoryWrapped) {
+    return
+  }
+  const categoryGenerator = ctx.extend.generator.get('category')
+  if (!categoryGenerator) {
+    return
+  }
+  ctx.extend.generator.register('category', function(locals) {
+    const mergedLocals = getMergedLocals(this, locals)
+    const config = this.config
+    const perPage = config.category_generator.per_page
+    const paginationDir = config.pagination_dir || 'page'
+    const orderBy = config.category_generator.order_by || '-date'
+    return mergedLocals.categories.reduce((result, category) => {
+      if (!category.length) {
+        return result
+      }
+      const posts = category.posts.sort(orderBy)
+      const data = pagination(category.path, posts, {
+        perPage,
+        layout: ['category', 'archive', 'index'],
+        format: paginationDir + '/%d/',
+        data: {
+          category: category.name
+        }
+      })
+      return result.concat(data)
+    }, [])
+  })
+  ctx.__stellarTopicCategoryWrapped = true
+}
+
+function wrapTagGenerator(ctx) {
+  if (ctx.__stellarTopicTagWrapped) {
+    return
+  }
+  const tagGenerator = ctx.extend.generator.get('tag')
+  if (!tagGenerator) {
+    return
+  }
+  ctx.extend.generator.register('tag', function(locals) {
+    const mergedLocals = getMergedLocals(this, locals)
+    const config = this.config
+    const perPage = config.tag_generator.per_page
+    const paginationDir = config.pagination_dir || 'page'
+    const orderBy = config.tag_generator.order_by || '-date'
+    let tagDir
+    const pages = mergedLocals.tags.reduce((result, tag) => {
+      if (!tag.length) {
+        return result
+      }
+      const posts = tag.posts.sort(orderBy)
+      const data = pagination(tag.path, posts, {
+        perPage,
+        layout: ['tag', 'archive', 'index'],
+        format: paginationDir + '/%d/',
+        data: {
+          tag: tag.name
+        }
+      })
+      return result.concat(data)
+    }, [])
+
+    if (config.tag_generator.enable_index_page) {
+      tagDir = config.tag_dir
+      if (tagDir[tagDir.length - 1] !== '/') {
+        tagDir += '/'
+      }
+      pages.push({
+        path: tagDir,
+        layout: ['tag-index', 'tag', 'archive', 'index'],
+        posts: mergedLocals.posts,
+        data: {
+          base: tagDir,
+          total: 1,
+          current: 1,
+          current_url: tagDir,
+          posts: mergedLocals.posts,
+          prev: 0,
+          prev_link: '',
+          next: 0,
+          next_link: '',
+          tags: mergedLocals.tags
+        }
+      })
+    }
+
+    return pages
+  })
+  ctx.__stellarTopicTagWrapped = true
 }
 
 module.exports = ctx => {
@@ -172,6 +458,10 @@ module.exports = ctx => {
     topicObject.homepage = topicObject.pages[0]
   }
 
+  topic.virtual_posts = buildTopicPosts(sourcePages, topic, topicList, ctx.config)
+  topic.getMergedLocals = getMergedLocals
   ctx.theme.config.topic = topic
   wrapIndexGenerator(ctx)
+  wrapCategoryGenerator(ctx)
+  wrapTagGenerator(ctx)
 }

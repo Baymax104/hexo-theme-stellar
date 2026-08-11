@@ -26,8 +26,15 @@ function layoutDiv() {
   } else if (page.notebook) {
     arr = site.pages.filter(p => p.notebook === page.notebook).sort('-updated')
   } else {
-    arr = site.posts.filter( p => p.title && p.title.length > 0)
-    arr = arr.sort("updated", -1)
+    arr = site.posts.filter( p => p.title && p.title.length > 0).toArray()
+    if (theme.topic?.virtual_posts) {
+      arr = arr.concat(theme.topic.virtual_posts.filter(p => p.title && p.title.length > 0))
+    }
+    arr = arr.sort((p1, p2) => {
+      const t1 = p1.updated?.valueOf ? p1.updated.valueOf() : (p1.updated || 0)
+      const t2 = p2.updated?.valueOf ? p2.updated.valueOf() : (p2.updated || 0)
+      return t2 - t1
+    })
   }
   el += '<div class="widget-body fs14">'
   arr = arr.filter(p => p.title?.length > 0)

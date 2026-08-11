@@ -3,14 +3,15 @@ page.robots = 'noindex,follow';
 if (page.menu_id == undefined) {
   page.menu_id = 'post';
 }
+const categories = page.categories || site.categories
 %>
-<% if (site.categories.length) { %>
+<% if (categories.length) { %>
   <% page.title = __('btn.categories'); %>
   <% page.layout = 'categories'; %>
   <%- partial('_partial/main/navbar/nav_tabs_blog') %>
   <div class='post-list'>
     <article class='<%- scrollreveal("") %>' id='cats'>
-      <% site.categories.sort('path').each(function(category){ %>
+      <% categories.sort('path').each(function(category){ %>
         <div>
           <a class="<%= category.parent ? 'cat child' : 'cat'%>" href="<%= pretty_url(category.path) %>">
             <span class='name'><%- icon('default:category') %><%- category.name %></span>
