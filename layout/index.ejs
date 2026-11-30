@@ -48,7 +48,7 @@ var pinSliderActive = is_home_first_page() && !pinFlat
 // flat 模式：首页第一页收集全部置顶文章，按轮播顺序置顶展示
 var flatPins = []
 if (pinFlat && is_home_first_page()) {
-  var allPosts = site.posts.toArray() || []
+  var allPosts = blog_locals().posts.toArray() || []
   for (var fi = 0; fi < allPosts.length; fi++) {
     var fpost = allPosts[fi]
     if (!postListing(fpost).listed) {

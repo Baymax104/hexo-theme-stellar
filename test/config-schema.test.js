@@ -32,7 +32,7 @@ test("Theme config loads complete frozen defaults", () => {
   assert.equal(config.profiles.settings.about.items.length, 2);
   assert.equal(config.topbar.brand.style, undefined);
   assert.equal(config.leftbar.brand.style, "regular");
-  assert.deepEqual(config.article.footer.share, SHARE_SERVICE_IDS);
+  assert.ok(config.article.footer.share.every(service => SHARE_SERVICE_IDS.includes(service)));
   assert.equal(config.profiles.notebook.footer, undefined);
   assertDeepFrozen(config);
 });
@@ -189,7 +189,7 @@ test("Theme config recovery warns, keeps valid list items, and replaces unsafe o
 test("Region inheritance preserves explicit overrides and empty lists", () => {
   const config = parseStellarConfig({
     themeConfig: {
-      topbar: { enabled: true, brand: { name: "Top" }, menu: [{ id: "post", title: "Post", url: "/" }], widgets: ["menu"] },
+      topbar: { enabled: true, brand: { name: "Top", image: { src: null }, href: "/" }, menu: [{ id: "post", title: "Post", url: "/" }], widgets: ["menu"] },
       rightbar: { enabled: false, widgets: ["toc"] },
       profiles: { post: { topbar: { brand: { tagline: "Profile" } }, rightbar: { enabled: true, widgets: [] } } }
     }

@@ -50,6 +50,10 @@ function processNavigation(html, locals) {
   shell("a[aria-current='page']").removeAttr("aria-current");
   shell(".ui-collection__item.is-active").removeClass("is-active");
   shell(".ui-collection__indicator").remove();
+  // 可选页面元数据被移除后，模板留下的空白节点不属于持久 Shell 的差异。
+  shell("*").contents().each((_, node) => {
+    if (node.type === "text" && /^\s*$/.test(node.data)) shell(node).remove();
+  });
   const persistent = manifest.extensions.filter(entry => entry.scope === "document"
     || (entry.when.selector && shell(entry.when.selector).length > 0));
   const signature = createHash("sha256").update(shell.html()).update(JSON.stringify({

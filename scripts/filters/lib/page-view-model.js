@@ -14,6 +14,17 @@ function attachTemplateViewModel(locals) {
   const registry = pageViewModelsFor(this);
   let model = registry.getPageViewModel(locals.page);
   if (!model) return locals;
+  const postInput = registry.getPostViewModelInput(locals.page);
+  const topicInput = registry.getTopicViewModelInput(locals.page);
+  if (postInput || topicInput) {
+    // 等所有文章渲染和路由确定后再读取推荐插件，冷构建时路径缓存才完整。
+    const input = postInput || topicInput;
+    const items = relatedItems(this, locals.page, input);
+    registry.setRelatedItems(locals.page, items);
+    model = postInput
+      ? buildPostViewModelFromData(locals.page, input, { relatedItems: items })
+      : buildTopicViewModelFromData(locals.page, input, { base: registry.getTopicViewModelBase(locals.page), relatedItems: items });
+  }
   if (model.collection.profile === "post" || model.collection.profile === "topic") {
     // Hexo assigns post neighbors in its generator, after content rendering.
     model = deepFreeze({
@@ -69,13 +80,17 @@ function relatedItems(ctx, data, input) {
       "但未安装提供 popular_posts_json 的 hexo-related-popular-posts"
     );
   }
+  const tagNames = Array.isArray(data.tags) ? data.tags.map(tag => typeof tag === "string" ? tag : tag.name) : null;
+  const helperData = tagNames
+    ? { ...data, tags: ctx.locals.get("tags").filter(tag => tagNames.includes(tag.name)) }
+    : data;
   const result = helper.call(ctx, {
     maxCount: limit,
     ulClass: "related-posts",
     PPMixingRate: 0.2,
     isImage: true,
     isExcerpt: true
-  }, data);
+  }, helperData);
   return Array.isArray(result?.json) ? result.json : [];
 }
 
@@ -93,8 +108,8 @@ function pageInputFromData(data, input) {
     excerpt: typeof data.excerpt === "string" ? data.excerpt : input.page.excerpt,
     date: data.date ?? input.page.date,
     updated: data.updated ?? input.page.updated,
-    categoryLinks: plainTermLinks(data.categories),
-    tagLinks: plainTermLinks(data.tags),
+    categoryLinks: plainTermLinks(data.categories).length ? plainTermLinks(data.categories) : input.page.categoryLinks,
+    tagLinks: plainTermLinks(data.tags).length ? plainTermLinks(data.tags) : input.page.tagLinks,
     previous: plainPostLink(data.prev),
     next: plainPostLink(data.next),
     lang: typeof data.lang === "string" ? data.lang : input.page.lang,
@@ -141,8 +156,7 @@ function attachPageViewModel(data) {
   const topicInput = pageViewModelsFor(this).getTopicViewModelInput(data);
   const input = postInput || topicInput;
   if (input) {
-    const items = relatedItems(this, data, input);
-    pageViewModelsFor(this).setRelatedItems(data, items);
+    const items = pageViewModelsFor(this).getRelatedItems(data);
     viewModel = postInput
       ? buildPostViewModelFromData(data, input, { relatedItems: items })
       : buildTopicViewModelFromData(data, input, {

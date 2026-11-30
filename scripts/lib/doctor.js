@@ -63,7 +63,7 @@ function filesBelow(root, predicate) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
       const file = path.join(directory, entry.name);
       if (entry.isDirectory()) visit(file);
-      else if (entry.isFile() && predicate(file)) result.push(file);
+      else if (entry.isFile() && predicate(file.replace(/\\/g, "/"))) result.push(file);
     }
   };
   visit(root);
@@ -151,9 +151,10 @@ function runDoctor(options = {}) {
       ...recovery
     }), issues);
   } else {
+    const themeConfigPath = path.join(baseDir, "themes", "stellar", "_config.yml");
     stellarConfig = collectSchemaIssues(() => parseStellarConfig({
-      source: "Stellar Schema defaults",
-      themeConfig: {},
+      source: fs.existsSync(themeConfigPath) ? "themes/stellar/_config.yml" : "Stellar Schema defaults",
+      themeConfig: fs.existsSync(themeConfigPath) ? yamlValue(themeConfigPath, "themes/stellar/_config.yml", issues) : {},
       siteConfig,
       ...recovery
     }), issues);
@@ -257,7 +258,7 @@ function runDoctor(options = {}) {
       baseDir
     },
     checked: {
-      themeConfig: fs.existsSync(stellarConfigPath),
+      themeConfig: fs.existsSync(stellarConfigPath) || fs.existsSync(path.join(baseDir, "themes", "stellar", "_config.yml")),
       collections: filesBelow(path.join(baseDir, "source", "_data"), item => /\/(wiki|topic|notebooks)\/.*\.ya?ml$/i.test(item)).length,
       pages: filesBelow(sourceRoot, item => item.endsWith(".md")).length
     },

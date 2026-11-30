@@ -30,14 +30,19 @@ module.exports = {
       frontMatter: record.config,
       page: record.snapshot
     })));
-    const publishList = Array.isArray(pipeline.data.topic?.publish_list)
+    const publishList = require("../../site-content-input").publishedProjects(pipeline.data, "topic") ?? (Array.isArray(pipeline.data.topic?.publish_list)
       ? pipeline.data.topic.publish_list
-      : null;
+      : null);
     const topicIndexItems = [];
     const collectionModels = new Map();
     for (const [collectionId, collectionConfig] of pipeline.collections("topic")) {
       pipeline.capture(() => {
         const input = {
+        memberOrder: Array.isArray(pipeline.data[`topic/${collectionId}`]?.tree)
+          ? ((pipeline.data[`topic/${collectionId}`].order_by || "-date") === "-date"
+            ? pipeline.data[`topic/${collectionId}`].tree.slice().reverse()
+            : pipeline.data[`topic/${collectionId}`].tree.slice())
+          : null,
         source: sourcePathForData(`topic/${collectionId}`),
         themeSource: pipeline.themeSource,
         collectionSource: sourcePathForData(`topic/${collectionId}`),
@@ -51,7 +56,7 @@ module.exports = {
         };
         input.collectionModel = buildTopicCollectionModel(input, collectionId);
         collectionModels.set(collectionId, input.collectionModel);
-        topicIndexItems.push(buildTopicIndexRender(input));
+        topicIndexItems.push({ ...buildTopicIndexRender(input), order: publishList?.indexOf(collectionId) ?? null });
       });
     }
     pipeline.runtimeData.topicIndex = Object.freeze({ items: Object.freeze(topicIndexItems) });

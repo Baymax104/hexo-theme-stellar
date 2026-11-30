@@ -16,7 +16,10 @@ hexo.extend.generator.register("index_topic", function () {
   }
   const items = stableSort(
     topicIndex.items.filter(item => item.listed),
-    (left, right) => String(right.sortDate || "").localeCompare(String(left.sortDate || ""))
+    (left, right) => {
+      return left.order != null && right.order != null ? left.order - right.order
+        : String(right.sortDate || "").localeCompare(String(left.sortDate || ""));
+    }
   );
   var ret = [];
   ret.push({

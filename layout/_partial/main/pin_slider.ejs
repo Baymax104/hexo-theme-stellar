@@ -30,7 +30,7 @@ if (pinType == 'wiki') {
     }
   }
 } else {
-  var allPosts = site.posts.toArray() || []
+  var allPosts = blog_locals().posts.toArray() || []
   for (var pi = 0; pi < allPosts.length; pi++) {
     var post = allPosts[pi]
     var viewModel = post_view_model(post)

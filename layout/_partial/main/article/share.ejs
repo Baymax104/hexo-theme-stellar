@@ -13,6 +13,9 @@ function renderAction(service) {
   var label = actionLabel(action)
   var classes = actionClasses(action)
   var iconHtml = `<span class="share-item__icon ui-icon">${icon(`share:${action.service}`, '', true)}</span>`
+  if (action.kind === 'copy') {
+    return `<button type="button" class="${classes}" data-copy-link="${escape_html(action.value)}" aria-label="${escape_html(label)}" title="${escape_html(label)}">${iconHtml}</button>`
+  }
   if (action.kind === 'external') {
     return `<a class="${classes}" href="${escape_html(action.href)}" target="_blank" rel="external nofollow noopener noreferrer" aria-label="${escape_html(label)}" title="${escape_html(label)}">${iconHtml}</a>`
   }

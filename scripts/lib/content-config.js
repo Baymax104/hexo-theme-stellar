@@ -38,6 +38,7 @@ function contentError(error) {
 }
 
 function parseCollectionConfig(config, source = "<collection>", options = {}) {
+  config = require("./site-content-input").collectionInput(config, source);
   try {
     const diagnostics = [];
     const parsed = parseConfigSchema(COLLECTION_CONFIG_SCHEMA, config, {
@@ -55,6 +56,7 @@ function parseCollectionConfig(config, source = "<collection>", options = {}) {
 }
 
 function parsePageConfig(config, source = "<page>", options = {}) {
+  config = require("./site-content-input").pageInput(config, source);
   try {
     return parseConfigSchema(FRONT_MATTER_CONFIG_SCHEMA, config, {
       ...options,

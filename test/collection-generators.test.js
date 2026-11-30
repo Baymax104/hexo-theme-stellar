@@ -41,6 +41,7 @@ test("Collection generators project sorted and filtered indexes into routes", ()
       ]
     }
   }, {
+    leftbar: { menu: [...require("../scripts/schema/config-schema").CONFIG_DEFAULTS.leftbar.menu, { id: "topic", title: "Topic", url: "/series/" }] },
     profiles: {
       blog_index: { active_menu: "topic" },
       topic: { path: "/series/" }

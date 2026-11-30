@@ -6,7 +6,8 @@ const SHARE_SERVICE_IDS = Object.freeze([
   "x",
   "telegram",
   "whatsapp",
-  "email"
+  "email",
+  "link"
 ]);
 
 const SHARE_SERVICE_SET = new Set(SHARE_SERVICE_IDS);
@@ -16,7 +17,8 @@ const SHARE_SERVICE_LABELS = Object.freeze({
   email: "Email",
   x: "X",
   telegram: "Telegram",
-  whatsapp: "WhatsApp"
+  whatsapp: "WhatsApp",
+  link: "Copy link"
 });
 
 function text(value) {
@@ -49,6 +51,9 @@ function buildShareAction(service, share = {}) {
   if (service === "qrcode") {
     action.kind = "toggle";
     action.target = "share-qrcode";
+  } else if (service === "link") {
+    action.kind = "copy";
+    action.value = permalink;
   } else if (service === "weibo") {
     action.kind = "external";
     action.href = `https://service.weibo.com/share/share.php?${query([

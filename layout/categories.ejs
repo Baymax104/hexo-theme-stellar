@@ -5,7 +5,8 @@ if (page.navigation.menu == undefined) {
   page.navigation.menu = stellar_config('profiles.blogIndex.activeMenu');
 }
 %>
-<% if (site.categories.length) { %>
+<% var blogCategories = blog_locals().categories %>
+<% if (blogCategories.length) { %>
   <% page.title = __('btn.categories'); %>
   <% page.layout = 'categories'; %>
   <%- partial('_partial/main/listing_nav/blog') %>
@@ -28,7 +29,7 @@ if (page.navigation.menu == undefined) {
         return el
       }
       %>
-      <%- renderCategoryTree(category_tree(site.categories)) %>
+      <%- renderCategoryTree(category_tree(blogCategories)) %>
     </article>
   </div>
 <% } %>

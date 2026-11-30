@@ -223,6 +223,42 @@ test("Content override navigation is flat across collection and page scopes", ()
   assert.equal(page.breadcrumb, true);
 });
 
+test("本站内容转换保留来源并且不回写输入", () => {
+  const raw = { title: "Entry", topic: "series", banner: "/cover.webp", leftbar: "recent, toc", banner_info: { title: "Heading" } };
+  const before = structuredClone(raw);
+  const parsed = parsePageConfig(raw, "source/topic/series/entry.md");
+  assert.deepEqual(parsed.collection, { profile: "topic", id: "series" });
+  assert.equal(parsed.cover, "/cover.webp");
+  assert.equal(parsed.banner.headline, "Heading");
+  assert.deepEqual(parsed.leftbar.widgets, ["recent", "toc"]);
+  assert.deepEqual(raw, before);
+});
+
+test("本站项目上架与成员可见性保持独立", () => {
+  const raw = { name: "Docs", title: "Documentation", published: false, sort: 20, base_dir: "/wiki/docs/", tree: ["start"], tags: "Guide" };
+  const before = structuredClone(raw);
+  const parsed = parseCollectionConfig(raw, "source/_data/wiki/docs.yml");
+  assert.equal(parsed.headline, "Documentation");
+  assert.equal(parsed.route.path, "wiki/docs/");
+  assert.deepEqual(parsed.navigation.tree, ["start"]);
+  assert.deepEqual(parsed.tags, ["Guide"]);
+  assert.notEqual(parsed.visibility?.listed, false);
+  assert.deepEqual(raw, before);
+  const { publishedProjects } = require("../scripts/lib/site-content-input");
+  assert.deepEqual(publishedProjects({ "topic/omitted": { tree: [] } }, "topic"), []);
+});
+
+test("普通文章的旧 Topic 标记不改变其归属", () => {
+  const parsed = parsePageConfig({ title: "Post", topic: "unregistered" }, "source/_posts/post.md");
+  assert.equal(parsed.collection, undefined);
+});
+
+test("Topic page 同时进入博客和集合搜索域", () => {
+  const { indexDomains } = require("../scripts/lib/search-domain");
+  assert.deepEqual(indexDomains({ layout: "page" }, { collection: { profile: "topic", id: "series" } }), ["blog", "topic:series"]);
+  assert.deepEqual(indexDomains({ layout: "page" }, { collection: { profile: "wiki", id: "docs" } }), ["wiki:docs"]);
+});
+
 test("Content config rejects 1.44 fields with current migration targets", () => {
   assert.throws(
     () => parseCollectionConfig({ name: "Docs", title: "Legacy" }, "collection.yml"),

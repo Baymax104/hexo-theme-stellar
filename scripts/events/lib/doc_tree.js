@@ -41,7 +41,7 @@ module.exports = (ctx, pipeline) => {
     data: normalizedData,
     pages,
     pageConfigs: parsedPages,
-    shelf: data.wiki || [],
+    shelf: require("../../lib/site-content-input").publishedProjects(data, "wiki") ?? data.wiki ?? [],
     wikiIndexPath: requireLayoutProfiles(ctx.stellar?.config).wikiIndex.path
   });
   const runtimeData = ensureRuntimeData(ctx);

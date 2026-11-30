@@ -1,0 +1,22 @@
+// 保留旧站页脚、代码标签与相关阅读的个性化样式。
+@import 'pace-theme-flash'
+
+.page-footer .text p
+  text-align: center
+
+.highlight.nginx .code:before
+  content: 'Nginx'
+
+.related-wrap#related-posts
+  border: 1px solid var(--block-border)
+  border-radius: $border-card-l
+  padding: 1rem
+  background-color: var(--block)
+
+.related-wrap#related-posts .cap.theme, .related-wrap .cmt-title p
+  width: 100%
+  text-align: center
+  color: var(--text-p1)
+
+.post-list .card-tags .tag-chip
+  border-radius: $border-card-s

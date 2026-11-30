@@ -16,7 +16,7 @@ const {
   createCollectionRegistry,
   resolveContentMembership
 } = require("../content-membership");
-const { discoverContent, memberKey, collectionItems } = require("./shared");
+const { discoverContent, memberKey, collectionItems, pageModelInput } = require("./shared");
 const { getProfileAdapter, profileAdapters } = require("./registry");
 
 function prepareCollectionPipeline(ctx) {
@@ -87,6 +87,9 @@ function prepareCollectionPipeline(ctx) {
         parsed = null;
       } else {
         parsed = resolved.config;
+        if (parsed.collection?.profile === "topic" && require("../site-topic-posts").selectedTopicPage(data, parsed.collection.id, page.path) === false) {
+          parsed = { ...parsed, visibility: { ...parsed.visibility, listed: false } };
+        }
         const profile = parsed.collection?.profile || (kind === "posts" ? "post" : "page");
         const adapter = profile === "page" ? null : getProfileAdapter(profile);
         parsed = validatePageProfileConfig(parsed, sourcePathForPage(page), profile, adapter?.config, { onIssues: current => configWarnings.push(...current) });
@@ -144,7 +147,9 @@ function prepareCollectionPipeline(ctx) {
         runtimeData,
         stellarConfig: ctx.stellar?.config,
         frontMatter: record.config,
-        page: record.snapshot,
+        page: record.profile === "topic"
+          ? pageModelInput(require("../site-topic-posts").topicProjection(record.page, ctx.config), record.config)
+          : record.snapshot,
         ...extra
       });
     }

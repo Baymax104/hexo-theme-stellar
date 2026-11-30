@@ -51,3 +51,7 @@ test("email share actions preserve input data", () => {
   assert.equal(email.searchParams.get("subject"), share.title);
   assert.equal(email.searchParams.get("body"), share.permalink);
 });
+
+test("copy link preserves the canonical permalink without URL re-encoding", () => {
+  assert.deepEqual(buildShareAction("link", share), { service: "link", label: "Copy link", kind: "copy", value: share.permalink });
+});

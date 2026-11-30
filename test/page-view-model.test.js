@@ -250,8 +250,8 @@ test("Collection footer explicit true inherits Article defaults", () => {
       footer: { license: true, share: true }
     }, input.source);
     const article = build(input).render.article;
-    assert.deepEqual(article.footer.share.services, SHARE_SERVICE_IDS);
-    assert.match(article.footer.license, /署名-非商业性使用/);
+    assert.deepEqual(article.footer.share.services, input.stellarConfig.article.footer.share);
+    assert.equal(article.footer.license, input.stellarConfig.article.footer.license);
   }
 });
 
@@ -366,6 +366,7 @@ test("Collection Brand source, style, back button, and search resolve independen
         brand: {
           image: { src: "/site.webp", variant: "avatar" },
           name: "Site",
+          ghuser: null,
           tagline: "Site tagline",
           href: "/"
         }

@@ -132,12 +132,12 @@ function membershipIssue(code, source, actual, candidates, fix) {
 }
 
 function resolveContentMembership(input) {
-  const kind = input.kind;
+  const kind = require("./site-content-input").contentKind(input.kind, input.source, input.config);
   const source = input.source || "<page>";
   const config = input.config || {};
   const registry = input.registry;
-  const candidates = candidateKeys({ ...input, registry });
-  const relationshipCandidates = collectCandidateKeys({ ...input, registry }, false);
+  const candidates = candidateKeys({ ...input, kind, registry });
+  const relationshipCandidates = collectCandidateKeys({ ...input, kind, registry }, false);
   const namespace = namespaceFor(kind, source);
   const hardCandidates = new Set(relationshipCandidates);
   if (namespace?.profile !== "wiki" && registry.byKey.has(namespace?.key)) hardCandidates.add(namespace.key);

@@ -23,18 +23,35 @@ const SCENARIO_MATRIX = Object.freeze([
 ]);
 const MINIFY_PACKAGES = [
   "gulp", "gulp-clean-css", "gulp-html-minifier-terser", "gulp-terser",
-  "gulp-sourcemaps", "gulp-babel", "@babel/core", "@babel/preset-env"
+  "gulp-sourcemaps", "gulp-babel@8.1.0", "@babel/core@7.28.5", "@babel/preset-env@7.28.5"
 ];
 const INSTALL_PACKAGES = [
   "hexo@8.1.2",
   "hexo-generator-index@4.0.0",
   "hexo-renderer-marked@7.0.1",
+  "hexo-related-popular-posts@5.0.1",
   "hexo-server@3.0.0"
 ];
 
+function executable(command, args) {
+  if (process.platform !== "win32") return { command, args };
+  if (command === "npm" && process.env.npm_execpath) {
+    return { command: process.execPath, args: [process.env.npm_execpath, ...args] };
+  }
+  if (path.basename(path.dirname(command)) === ".bin") {
+    const name = path.basename(command);
+    const packageRoot = path.join(path.dirname(command), "..", name);
+    const pkg = JSON.parse(fs.readFileSync(path.join(packageRoot, "package.json"), "utf8"));
+    const entry = typeof pkg.bin === "string" ? pkg.bin : pkg.bin[name];
+    return { command: process.execPath, args: [path.join(packageRoot, entry), ...args] };
+  }
+  return { command, args };
+}
+
 function execute(command, args, options = {}) {
   const runtimePath = `${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH || ""}`;
-  return spawnSync(command, args, {
+  const resolved = executable(command, args);
+  return spawnSync(resolved.command, resolved.args, {
     cwd: options.cwd || THEME_ROOT,
     encoding: "utf8",
     env: { ...process.env, PATH: runtimePath, HEXO_READY: "", ...options.env }
@@ -145,7 +162,8 @@ async function stopPreview(child) {
 async function assertPreviewServer(root, hexo, label, requestPath = "/") {
   const port = await reservePreviewPort();
   const runtimePath = `${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH || ""}`;
-  const child = spawn(hexo, ["server", "--ip", "127.0.0.1", "--port", String(port)], {
+  const resolved = executable(hexo, ["server", "--ip", "127.0.0.1", "--port", String(port)]);
+  const child = spawn(resolved.command, resolved.args, {
     cwd: root,
     env: { ...process.env, PATH: runtimePath, HEXO_READY: "" },
     stdio: ["ignore", "pipe", "pipe"]
@@ -370,7 +388,9 @@ function minifySite(root, tooling) {
   ], { cwd: root });
   for (const file of modules) {
     const output = path.join(root, "public/js/runtime", file);
-    if (!fs.existsSync(output) || sha256File(output) !== sha256File(path.join(source, file))) {
+    // Hexo 在 Windows 上把文本源码的 CRLF 规范化为 LF；这不改变 ESM 语义。
+    const sourceText = fs.readFileSync(path.join(source, file), "utf8").replace(/\r\n/g, "\n");
+    if (!fs.existsSync(output) || fs.readFileSync(output, "utf8").replace(/\r\n/g, "\n") !== sourceText) {
       throw new Error(`Runtime module changed or missing after generate/minify: ${file}`);
     }
   }
@@ -381,6 +401,8 @@ function minifySite(root, tooling) {
       const resource = $(element).attr("src") || $(element).attr("href");
       const url = new URL(resource, `https://example.com/${file}`);
       if (url.origin !== "https://example.com") return;
+      // Vercel 的统计入口由托管平台提供，不属于静态生成资源。
+      if (url.pathname.startsWith("/_vercel/")) return;
       const target = path.join(publicRoot, decodeURIComponent(url.pathname).replace(/^\/+/, ""));
       if (!fs.existsSync(target) || !fs.statSync(target).isFile()) throw new Error(`${file}: missing local resource ${resource}`);
     });

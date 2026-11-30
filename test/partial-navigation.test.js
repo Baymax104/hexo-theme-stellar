@@ -50,6 +50,15 @@ test("navigation requires matching collection and preserved-shell compatibility"
   assert.equal(navigationMatches(current, null), false);
 });
 
+test("页面元数据留下的纯空白不改变持久 Shell 签名", () => {
+  const ctx = { config: { url: "https://example.com/", root: "/" }, stellar: { config: { features: { partialNavigation: { enabled: true } } } } };
+  const page = { path: "one/", permalink: "https://example.com/one/" };
+  pageViewModelsFor(ctx).setPageViewModel(page, { collection: { profile: "topic", id: "series" }, item: { route: { permalink: page.permalink } } });
+  const document = metadata => `<html><head>${metadata}</head><body><main id="main">Content</main><script type="application/json" id="stellar-runtime-config">{"extensions":[],"policy":{}}</script></body></html>`;
+  const signature = html => JSON.parse(load(processNavigation.call(ctx, html, { page }))("#stellar-navigation-config").text()).signature;
+  assert.equal(signature(document('<title data-stellar-page-meta>One</title>\n')), signature(document('<title data-stellar-page-meta>Two</title>\n\n<meta data-stellar-page-meta name="description" content="Details">')));
+});
+
 test("navigation transactions serialize commits and discard superseded pending work", async () => {
   const { createNavigationQueue } = await navigation();
   const queue = createNavigationQueue();
