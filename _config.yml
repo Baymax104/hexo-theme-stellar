@@ -80,7 +80,7 @@ footer:
     - title: 知识库
       items:
         - '[编程语言](/wiki/tags/编程语言/)'
-        - '[技术体系](/wiki/tags/技术体系/)'
+        - '[技术栈](/wiki/tags/技术栈/)'
         - '[开源项目](/wiki/tags/开源项目/)'
     - title: 社交
       items:
@@ -106,12 +106,11 @@ profiles:
     active_menu: post
     leftbar:
       widgets:
-        - welcome
         - recent
       menu: null
     rightbar:
       widgets:
-        - ghuser
+        - welcome
         - info-card
     comments:
       enabled: false
@@ -166,7 +165,7 @@ profiles:
       menu: null
     rightbar:
       widgets:
-        - ghuser
+        - welcome
         - info-card
     listing_nav:
       enabled: true
@@ -285,7 +284,7 @@ article:
   category_colors:
     开源项目: '#28c63b'
     编程语言: '#d6601a'
-    技术体系: '#009ee1'
+    技术栈: '#009ee1'
   show_reading_time: false
   related_posts_limit: 5
   footer:
