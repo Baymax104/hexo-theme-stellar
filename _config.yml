@@ -502,8 +502,8 @@ features:
     distance: 8
     blur: 4
   card_hover:
-    spotlight: false
-    tilt: false
+    spotlight: true
+    tilt: true
   heti:
     js: https://unpkg.com/heti@0.9/umd/heti-addon.min.js
     css: https://unpkg.com/heti@0.9/umd/heti.min.css
