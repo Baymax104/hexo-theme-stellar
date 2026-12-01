@@ -6,7 +6,7 @@ const { normalizeThemeComments } = require("../comments");
 const { articlePresentationDefaults, articleFooterDefaults, requireContentConfig } = require("../content-defaults");
 const { cloneValue, deepFreeze, pick, mergeConfig, toContentNavigation, collectionBrand, assertCollectionBrandConfig, assertNormalizedConfig, layoutConfigRequirement, normalizeDate, normalizeCollectionPath, buildPostRenderModel, buildContentItemModel, normalizeCollectionIdentity } = require("./shared");
 
-function buildTopicSeries(collectionId, members, sort, memberOrder) {
+function buildTopicSeries(collectionId, members, sort) {
   const items = [];
   for (const [index, member] of (Array.isArray(members) ? members : []).entries()) {
     const config = isPlainObject(member?.frontMatter) ? member.frontMatter : {};
@@ -24,10 +24,7 @@ function buildTopicSeries(collectionId, members, sort, memberOrder) {
 
   const field = sort?.field || "date";
   const direction = sort?.direction === "asc" ? 1 : -1;
-  if (Array.isArray(memberOrder)) {
-    const rank = item => memberOrder.findIndex(key => item.path.replace(/\/$/, "").endsWith(`/${key}`));
-    items.sort((left, right) => rank(left) - rank(right));
-  } else if (field === "date") {
+  if (field === "date") {
     items.sort((left, right) => {
       const compared = String(left.date || "").localeCompare(String(right.date || "")) * direction;
       return compared || left.index - right.index;
@@ -78,7 +75,7 @@ function buildTopicCollectionModel(input, collectionId) {
     },
     navigation: {
       ...mergeConfig(profileNavigation, collectionNavigation),
-      series: buildTopicSeries(collectionId, input.members, sort, input.memberOrder)
+      series: buildTopicSeries(collectionId, input.members, sort)
     },
     listing: {
       priority: collectionListing.priority ?? 0,

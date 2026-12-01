@@ -159,6 +159,8 @@ const CONTENT_OVERRIDE_DEFINITIONS = [
 ];
 
 const COLLECTION_TARGET_DEFINITIONS = [
+  // 本站项目独立上架状态，不参与成员 visibility 级联。
+  ["published", "boolean", literal(false)],
   ["leftbar.brand.source", ["string", "null"], literal(null), { values: ["site", "collection", null] }],
   ["leftbar.brand.back_button", ["boolean", "null"], literal(null)],
   ["name", "string", derived("required collection identity")],

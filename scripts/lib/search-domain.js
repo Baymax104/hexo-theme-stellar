@@ -10,7 +10,7 @@ function collectionDomain(profile, id) {
 
 function indexDomains(page, config) {
   const domains = [];
-  if (page?.layout === "post" || config?.collection?.profile === "topic") domains.push("blog");
+  if (page?.layout === "post") domains.push("blog");
   const collection = config?.collection;
   const domain = COLLECTION_PROFILES.has(collection?.profile)
     ? collectionDomain(collection.profile, collection.id)

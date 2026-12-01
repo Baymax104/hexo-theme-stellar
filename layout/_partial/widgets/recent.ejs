@@ -31,7 +31,7 @@ function layoutDiv() {
       return p1.updated > p2.updated ? -1 : 1
     })
   } else {
-    arr = blog_locals().posts.filter(function(p) {
+    arr = site.posts.filter(function(p) {
       return p.title && p.title.length > 0
     }).sort('updated', -1)
   }

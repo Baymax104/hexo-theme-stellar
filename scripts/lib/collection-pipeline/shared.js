@@ -89,7 +89,6 @@ function discoverContent({ posts, pages, configForPage }) {
     visits += 1;
     const config = configForPage(page, kind);
     if (config == null) return;
-    kind = require("../site-content-input").contentKind(kind, page.source, config);
     let profile = config.collection?.profile || null;
     if (kind === "posts" && profile == null) profile = "post";
     if (kind === "posts" && profile !== "post" && profile !== "topic") return;

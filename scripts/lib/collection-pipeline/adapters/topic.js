@@ -30,24 +30,16 @@ module.exports = {
       frontMatter: record.config,
       page: record.snapshot
     })));
-    const publishList = require("../../site-content-input").publishedProjects(pipeline.data, "topic") ?? (Array.isArray(pipeline.data.topic?.publish_list)
-      ? pipeline.data.topic.publish_list
-      : null);
     const topicIndexItems = [];
     const collectionModels = new Map();
     for (const [collectionId, collectionConfig] of pipeline.collections("topic")) {
       pipeline.capture(() => {
         const input = {
-        memberOrder: Array.isArray(pipeline.data[`topic/${collectionId}`]?.tree)
-          ? ((pipeline.data[`topic/${collectionId}`].order_by || "-date") === "-date"
-            ? pipeline.data[`topic/${collectionId}`].tree.slice().reverse()
-            : pipeline.data[`topic/${collectionId}`].tree.slice())
-          : null,
         source: sourcePathForData(`topic/${collectionId}`),
         themeSource: pipeline.themeSource,
         collectionSource: sourcePathForData(`topic/${collectionId}`),
         collectionId,
-        collectionListed: publishList == null || publishList.includes(collectionId),
+        collectionListed: collectionConfig.published === true,
         siteConfig: pipeline.ctx.config,
         runtimeData: pipeline.runtimeData,
         stellarConfig: pipeline.ctx.stellar?.config,
@@ -56,7 +48,7 @@ module.exports = {
         };
         input.collectionModel = buildTopicCollectionModel(input, collectionId);
         collectionModels.set(collectionId, input.collectionModel);
-        topicIndexItems.push({ ...buildTopicIndexRender(input), order: publishList?.indexOf(collectionId) ?? null });
+        topicIndexItems.push(buildTopicIndexRender(input));
       });
     }
     pipeline.runtimeData.topicIndex = Object.freeze({ items: Object.freeze(topicIndexItems) });
@@ -68,7 +60,7 @@ module.exports = {
           const input = pipeline.modelInput(record, {
             collectionSource: sourcePathForData(`topic/${collectionId}`),
             collectionId,
-            collectionListed: publishList == null || publishList.includes(collectionId),
+            collectionListed: pipeline.collection("topic", collectionId).published === true,
             collectionConfig: pipeline.collection("topic", collectionId),
             collectionModel: collectionModels.get(collectionId),
             members: memberSnapshots

@@ -26,22 +26,6 @@ test("Collection Pipeline 注册表封闭四类 profile 与产品差异", () => 
   assert.throws(() => getProfileAdapter("unknown"), /未登记的 Collection profile unknown/);
 });
 
-test("Topic generator 注册在 Hexo 包装回调后仍然幂等", () => {
-  const { registerGenerators } = require("../scripts/lib/site-topic-posts");
-  const store = new Map(["index", "category", "tag"].map(name => [name, () => []]));
-  let registrations = 0;
-  const ctx = { extend: { generator: {
-    get: name => store.get(name),
-    register(name, fn) { registrations++; store.set(name, function(...args) { return fn.apply(this, args); }); }
-  } } };
-  registerGenerators(ctx);
-  registerGenerators(ctx);
-  assert.equal(registrations, 3);
-  store.set("index", () => []);
-  registerGenerators(ctx);
-  assert.equal(registrations, 4);
-});
-
 test("页面配置 registry 通过稳定页面身份保持唯一所有权", () => {
   pageRegistry.resetPageViewModelRegistry();
   const sourcePage = { source: "_posts/post.md", path: "post/", _id: "source" };

@@ -80,17 +80,13 @@ function relatedItems(ctx, data, input) {
       "但未安装提供 popular_posts_json 的 hexo-related-popular-posts"
     );
   }
-  const tagNames = Array.isArray(data.tags) ? data.tags.map(tag => typeof tag === "string" ? tag : tag.name) : null;
-  const helperData = tagNames
-    ? { ...data, tags: ctx.locals.get("tags").filter(tag => tagNames.includes(tag.name)) }
-    : data;
   const result = helper.call(ctx, {
     maxCount: limit,
     ulClass: "related-posts",
     PPMixingRate: 0.2,
     isImage: true,
     isExcerpt: true
-  }, helperData);
+  }, data);
   return Array.isArray(result?.json) ? result.json : [];
 }
 
@@ -108,8 +104,8 @@ function pageInputFromData(data, input) {
     excerpt: typeof data.excerpt === "string" ? data.excerpt : input.page.excerpt,
     date: data.date ?? input.page.date,
     updated: data.updated ?? input.page.updated,
-    categoryLinks: plainTermLinks(data.categories).length ? plainTermLinks(data.categories) : input.page.categoryLinks,
-    tagLinks: plainTermLinks(data.tags).length ? plainTermLinks(data.tags) : input.page.tagLinks,
+    categoryLinks: plainTermLinks(data.categories),
+    tagLinks: plainTermLinks(data.tags),
     previous: plainPostLink(data.prev),
     next: plainPostLink(data.next),
     lang: typeof data.lang === "string" ? data.lang : input.page.lang,

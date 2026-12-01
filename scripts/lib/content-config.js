@@ -38,7 +38,6 @@ function contentError(error) {
 }
 
 function parseCollectionConfig(config, source = "<collection>", options = {}) {
-  config = require("./site-content-input").collectionInput(config, source);
   try {
     const diagnostics = [];
     const parsed = parseConfigSchema(COLLECTION_CONFIG_SCHEMA, config, {

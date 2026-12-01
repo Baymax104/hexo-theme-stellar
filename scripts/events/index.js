@@ -24,7 +24,6 @@ hexo.extend.filter.register("before_generate", () => {
   // locals 已失效并从完整 source 库重建；单一 Pipeline 依次完成配置解析、
   // 内容发现、归属、Collection 状态、两阶段 ViewModel、聚合与路由投影。
   require("../lib/collection-pipeline").runCollectionPipeline(hexo);
-  require("../lib/site-topic-posts").registerGenerators(hexo);
 }, 1);
 
 hexo.on('ready', () => {

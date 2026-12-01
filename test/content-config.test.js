@@ -224,10 +224,9 @@ test("Content override navigation is flat across collection and page scopes", ()
 });
 
 test("本站内容转换保留来源并且不回写输入", () => {
-  const raw = { title: "Entry", topic: "series", banner: "/cover.webp", leftbar: "recent, toc", banner_info: { title: "Heading" } };
+  const raw = { title: "Entry", banner: "/cover.webp", leftbar: "recent, toc", banner_info: { title: "Heading" } };
   const before = structuredClone(raw);
-  const parsed = parsePageConfig(raw, "source/topic/series/entry.md");
-  assert.deepEqual(parsed.collection, { profile: "topic", id: "series" });
+  const parsed = parsePageConfig(raw, "source/_posts/topic/series/entry.md");
   assert.equal(parsed.cover, "/cover.webp");
   assert.equal(parsed.banner.headline, "Heading");
   assert.deepEqual(parsed.leftbar.widgets, ["recent", "toc"]);
@@ -235,27 +234,22 @@ test("本站内容转换保留来源并且不回写输入", () => {
 });
 
 test("本站项目上架与成员可见性保持独立", () => {
-  const raw = { name: "Docs", title: "Documentation", published: false, sort: 20, base_dir: "/wiki/docs/", tree: ["start"], tags: "Guide" };
+  const raw = { name: "Docs", headline: "Documentation", published: false, listing: { order: 20 }, route: { path: "/wiki/docs/" }, navigation: { tree: ["start"] }, tags: ["Guide"] };
   const before = structuredClone(raw);
   const parsed = parseCollectionConfig(raw, "source/_data/wiki/docs.yml");
   assert.equal(parsed.headline, "Documentation");
   assert.equal(parsed.route.path, "wiki/docs/");
   assert.deepEqual(parsed.navigation.tree, ["start"]);
   assert.deepEqual(parsed.tags, ["Guide"]);
+  assert.equal(parsed.published, false);
+  assert.equal(parsed.listing.order, 20);
   assert.notEqual(parsed.visibility?.listed, false);
   assert.deepEqual(raw, before);
-  const { publishedProjects } = require("../scripts/lib/site-content-input");
-  assert.deepEqual(publishedProjects({ "topic/omitted": { tree: [] } }, "topic"), []);
 });
 
-test("普通文章的旧 Topic 标记不改变其归属", () => {
-  const parsed = parsePageConfig({ title: "Post", topic: "unregistered" }, "source/_posts/post.md");
-  assert.equal(parsed.collection, undefined);
-});
-
-test("Topic page 同时进入博客和集合搜索域", () => {
+test("Topic Post 同时进入博客和集合搜索域", () => {
   const { indexDomains } = require("../scripts/lib/search-domain");
-  assert.deepEqual(indexDomains({ layout: "page" }, { collection: { profile: "topic", id: "series" } }), ["blog", "topic:series"]);
+  assert.deepEqual(indexDomains({ layout: "post" }, { collection: { profile: "topic", id: "series" } }), ["blog", "topic:series"]);
   assert.deepEqual(indexDomains({ layout: "page" }, { collection: { profile: "wiki", id: "docs" } }), ["wiki:docs"]);
 });
 

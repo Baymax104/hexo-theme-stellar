@@ -62,12 +62,11 @@ test("post_view_model caches the first template-stage fallback build", () => {
   assert.equal(pageRegistry.getPageViewModel(page), first);
 });
 
-test("相关文章在模板阶段读取，并把 Topic 标签转换为插件查询接口", () => {
+test("相关文章在模板阶段读取，并传递原生标签查询对象", () => {
   const { attachPageViewModel, attachTemplateViewModel } = require("../scripts/filters/lib/page-view-model");
   let calls = 0;
   const tagQuery = { each() {}, length: 1 };
   const ctx = {
-    locals: { get: () => ({ filter: predicate => { assert.equal(predicate({ name: "tag" }), true); return tagQuery; } }) },
     extend: { helper: { get: () => (options, data) => {
       calls++;
       assert.equal(data.tags, tagQuery);
@@ -75,7 +74,7 @@ test("相关文章在模板阶段读取，并把 Topic 标签转换为插件查�
     } } }
   };
   const source = "source/_posts/post.md";
-  const page = { _id: "post", source, path: "post/", permalink: "https://example.com/post/", title: "Post", layout: "post", content: "Content", tags: ["tag"] };
+  const page = { _id: "post", source, path: "post/", permalink: "https://example.com/post/", title: "Post", layout: "post", content: "Content", tags: tagQuery };
   const registry = pageViewModelsFor(ctx);
   registry.setProfileViewModelInput("post", page, {
     source, stellarConfig: parseStellarConfig({ themeConfig: { article: { related_posts_limit: 1 } } }),

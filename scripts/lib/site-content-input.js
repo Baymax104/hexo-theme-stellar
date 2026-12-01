@@ -32,13 +32,6 @@ function pageInput(raw, source = "") {
   if (!String(source).replace(/\\/g, "/").startsWith("source/")) return raw;
   const value = commonInput(raw);
   if (value == null || typeof value !== "object" || Array.isArray(value)) return value;
-  for (const profile of ["wiki", "topic"]) {
-    if (typeof value[profile] !== "string") continue;
-    if (profile !== "topic" || !String(source).replace(/\\/g, "/").includes("_posts/")) {
-      value.collection ??= { profile, id: value[profile] };
-    }
-    delete value[profile];
-  }
   if (typeof value.banner === "string") {
     value.cover ??= value.banner;
     value.banner = {};
@@ -60,43 +53,4 @@ function pageInput(raw, source = "") {
   return value;
 }
 
-function collectionInput(raw, source) {
-  if (!String(source).replace(/\\/g, "/").startsWith("source/_data/")) return raw;
-  const value = commonInput(raw);
-  if (value == null || typeof value !== "object" || Array.isArray(value)) return value;
-  const legacy = ["published", "sort", "tree", "base_dir", "order_by", "coverpage", "search", "title"].some(key => Object.hasOwn(raw, key));
-  if (!legacy) return value;
-  if (value.title !== undefined) {
-    if (value.name) value.headline ??= value.title;
-    else value.name = value.title;
-    delete value.title;
-  }
-  if (typeof value.tags === "string") value.tags = [value.tags];
-  if (value.base_dir || value.path) value.route = { path: value.base_dir || value.path, ...value.route };
-  if (source.replace(/\\/g, "/").includes("wiki/") && value.tree != null) value.navigation = { tree: value.tree, ...value.navigation };
-  if (value.order_by) {
-    value.listing ||= {};
-    value.listing.sort ??= { field: value.order_by.replace(/^-/, ""), direction: value.order_by.startsWith("-") ? "desc" : "asc" };
-  }
-  if (typeof value.coverpage === "boolean") value.hero = { enabled: value.coverpage, ...value.hero };
-  if (value.search !== undefined) {
-    value.leftbar ||= {};
-    value.leftbar.brand = { search: value.search !== false, ...value.leftbar.brand };
-  }
-  for (const key of ["published", "sort", "tree", "base_dir", "path", "order_by", "coverpage", "search"]) delete value[key];
-  return value;
-}
-
-function contentKind(kind, source, config) {
-  return config?.collection?.profile === "topic" && /^(?:source\/)?topic\//.test(String(source).replace(/\\/g, "/")) ? "posts" : kind;
-}
-
-function publishedProjects(data, profile) {
-  const entries = Object.entries(data).filter(([key, value]) => key.startsWith(`${profile}/`) && value && typeof value === "object");
-  if (!entries.some(([, value]) => ["published", "sort", "tree", "base_dir", "title"].some(key => Object.hasOwn(value, key)))) return null;
-  return entries.filter(([, value]) => value.published === true)
-    .sort((left, right) => (right[1].sort || 0) - (left[1].sort || 0))
-    .map(([key]) => key.slice(profile.length + 1));
-}
-
-module.exports = { pageInput, collectionInput, contentKind, publishedProjects };
+module.exports = { pageInput };
