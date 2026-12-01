@@ -127,7 +127,7 @@ profiles:
       menu: null
     rightbar:
       widgets:
-        - ghuser
+        - welcome
         - info-card
     listing_nav:
       enabled: true
